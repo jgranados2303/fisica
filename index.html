@@ -1,0 +1,748 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulador de Física & Didáctica de la Matemática STEAM-H</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Tone.js para Efectos Sonoros Didácticos -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <!-- KaTeX para Renderizado de Fórmulas Matemáticas -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
+    <!-- Font Family -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            touch-action: manipulation;
+        }
+        canvas {
+            touch-action: none;
+        }
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.88);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(226, 232, 240, 0.9);
+        }
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 6px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: #f1f5f9;
+            border-radius: 4px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased h-screen flex flex-col overflow-hidden select-none">
+
+    <!-- Header Navigation -->
+    <header class="bg-white border-b border-slate-200 px-5 py-3 flex items-center justify-between shrink-0 z-10 shadow-sm">
+        <div class="flex items-center gap-3">
+            <div class="bg-indigo-600 text-white p-2.5 rounded-xl flex items-center justify-center shadow-md shadow-indigo-100">
+                <i data-lucide="atom" class="w-6 h-6"></i>
+            </div>
+            <div>
+                <h1 class="font-bold text-lg leading-tight text-slate-800">Simulador de física parabólica & didáctica matemática</h1>
+                <p class="text-xs text-slate-500">Arquitectura de aprendizaje manipulativo STEAM-H (CPA)</p>
+            </div>
+        </div>
+
+        <!-- Progress and Level Bar -->
+        <div class="flex items-center gap-6">
+            <!-- CPA Stage Selector -->
+            <div class="hidden md:flex items-center bg-slate-100 p-1 rounded-xl text-xs font-medium border border-slate-200">
+                <button id="btn-stage-1" class="px-3.5 py-1.5 rounded-lg flex items-center gap-2 transition-all bg-white shadow-sm text-indigo-600 font-semibold">
+                    <i data-lucide="shapes" class="w-4 h-4"></i> Concreto
+                </button>
+                <button id="btn-stage-2" class="px-3.5 py-1.5 rounded-lg flex items-center gap-2 transition-all text-slate-600 hover:text-slate-900">
+                    <i data-lucide="line-chart" class="w-4 h-4"></i> Pictórico
+                </button>
+                <button id="btn-stage-3" class="px-3.5 py-1.5 rounded-lg flex items-center gap-2 transition-all text-slate-600 hover:text-slate-900">
+                    <i data-lucide="binary" class="w-4 h-4"></i> Abstracto
+                </button>
+            </div>
+
+            <!-- Global Score & Controls -->
+            <div class="flex items-center gap-3">
+                <div class="flex items-center gap-2 bg-amber-50 border border-amber-200 px-3.5 py-1.5 rounded-xl">
+                    <i data-lucide="trophy" class="w-4 h-4 text-amber-500"></i>
+                    <span class="text-xs font-bold text-amber-800">Puntos: <span id="score-counter">0</span></span>
+                </div>
+                <button id="btn-reset-app" title="Reiniciar progreso" class="p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-xl transition-colors">
+                    <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <div class="flex-1 flex overflow-hidden relative">
+        
+        <!-- Left Tools and Parameters Panel -->
+        <aside class="w-84 bg-white border-r border-slate-200 flex flex-col shrink-0 z-10 shadow-sm">
+            <div class="p-4 border-b border-slate-100 flex items-center justify-between">
+                <h2 class="font-semibold text-sm text-slate-700 flex items-center gap-2">
+                    <i data-lucide="sliders" class="w-4 h-4 text-indigo-500"></i> Parámetros físicos
+                </h2>
+                <span id="cpa-badge" class="text-[10px] uppercase font-bold tracking-wider px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-600 border border-indigo-100">
+                    Nivel 1: Concreto
+                </span>
+            </div>
+
+            <div class="p-4 overflow-y-auto flex-1 space-y-5 custom-scrollbar">
+                
+                <!-- Dynamic Controls -->
+                <div id="dynamic-controls" class="space-y-4">
+                    <div class="space-y-1.5">
+                        <div class="flex justify-between text-xs">
+                            <span class="text-slate-600 font-medium">Velocidad inicial ($v_0$):</span>
+                            <span id="val-v0" class="font-bold text-slate-800">25 m/s</span>
+                        </div>
+                        <input type="range" id="input-v0" min="5" max="50" value="25" class="w-full accent-indigo-600">
+                    </div>
+
+                    <div class="space-y-1.5">
+                        <div class="flex justify-between text-xs">
+                            <span class="text-slate-600 font-medium">Ángulo de lanzamiento ($\theta$):</span>
+                            <span id="val-angle" class="font-bold text-slate-800">45°</span>
+                        </div>
+                        <input type="range" id="input-angle" min="10" max="85" value="45" class="w-full accent-indigo-600">
+                    </div>
+
+                    <div class="space-y-1.5">
+                        <div class="flex justify-between text-xs">
+                            <span class="text-slate-600 font-medium">Gravedad planetaria ($g$):</span>
+                            <span id="val-gravity" class="font-bold text-slate-800">9.81 m/s²</span>
+                        </div>
+                        <select id="select-gravity" class="w-full bg-slate-50 border border-slate-200 rounded-lg p-2 text-xs font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                            <option value="9.81">Tierra (9.81 m/s²)</option>
+                            <option value="1.62">Luna (1.62 m/s²)</option>
+                            <option value="3.71">Marte (3.71 m/s²)</option>
+                            <option value="24.79">Júpiter (24.79 m/s²)</option>
+                        </select>
+                    </div>
+
+                    <div class="space-y-1.5">
+                        <div class="flex justify-between text-xs">
+                            <span class="text-slate-600 font-medium">Masa del proyectil ($m$):</span>
+                            <span id="val-mass" class="font-bold text-slate-800">2.0 kg</span>
+                        </div>
+                        <input type="range" id="input-mass" min="0.5" max="10" step="0.5" value="2" class="w-full accent-indigo-600">
+                    </div>
+                </div>
+
+                <!-- Telemetry Readout -->
+                <div class="pt-3 border-t border-slate-100 space-y-2">
+                    <h3 class="text-xs font-semibold text-slate-700 uppercase tracking-wider">Telemetría calculada</h3>
+                    <div class="grid grid-cols-2 gap-2 text-xs">
+                        <div class="bg-slate-50 p-2 rounded-lg border border-slate-200">
+                            <span class="text-slate-500 block text-[10px]">Alcance máximo ($R$)</span>
+                            <span id="telem-range" class="font-bold text-indigo-600">63.71 m</span>
+                        </div>
+                        <div class="bg-slate-50 p-2 rounded-lg border border-slate-200">
+                            <span class="text-slate-500 block text-[10px]">Altura máxima ($H_{max}$)</span>
+                            <span id="telem-hmax" class="font-bold text-indigo-600">15.93 m</span>
+                        </div>
+                        <div class="bg-slate-50 p-2 rounded-lg border border-slate-200">
+                            <span class="text-slate-500 block text-[10px]">Tiempo de vuelo ($T_t$)</span>
+                            <span id="telem-time" class="font-bold text-indigo-600">3.60 s</span>
+                        </div>
+                        <div class="bg-slate-50 p-2 rounded-lg border border-slate-200">
+                            <span class="text-slate-500 block text-[10px]">Componente $v_x$</span>
+                            <span id="telem-vx" class="font-bold text-indigo-600">17.68 m/s</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Challenge Input Section -->
+                <div class="pt-4 border-t border-slate-100 space-y-3">
+                    <h3 class="text-xs font-semibold text-slate-700 uppercase tracking-wider flex items-center gap-1.5">
+                        <i data-lucide="target" class="w-4 h-4 text-emerald-600"></i> Desafío de validación
+                    </h3>
+                    
+                    <div id="challenge-container" class="bg-indigo-50/60 border border-indigo-100 rounded-xl p-3.5 text-xs space-y-3">
+                        <p id="challenge-description" class="text-indigo-950 font-medium leading-relaxed">
+                            Calcula el alcance máximo horizontal ($R$) para los parámetros configurados actualmente.
+                        </p>
+                        
+                        <div class="space-y-2">
+                            <label id="input-target-label" class="block text-[11px] text-indigo-800 font-medium">Respuesta estimada (m):</label>
+                            <div class="flex gap-2">
+                                <input type="number" id="user-input-val" step="0.01" placeholder="Ej. 63.7" class="w-full bg-white border border-indigo-200 rounded-lg px-3 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500 font-medium">
+                                <button id="btn-check-answer" class="bg-indigo-600 hover:bg-indigo-700 text-white font-semibold px-3 py-1.5 rounded-lg text-xs transition-colors shrink-0 flex items-center gap-1 shadow-sm">
+                                    <i data-lucide="check" class="w-3.5 h-3.5"></i> Validar
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Footer Grid Snap Toggle -->
+            <div class="p-3 bg-slate-50 border-t border-slate-100 text-[11px] text-slate-500 flex items-center justify-between">
+                <span class="flex items-center gap-1.5"><i data-lucide="magnet" class="w-3.5 h-3.5"></i> Red de ajuste (Snap):</span>
+                <button id="toggle-grid-snap" class="text-indigo-600 font-bold hover:underline">Activo (10px)</button>
+            </div>
+        </aside>
+
+        <!-- Central Canvas Area -->
+        <main class="flex-1 bg-slate-100 relative flex flex-col items-center justify-center p-4 overflow-hidden">
+            
+            <!-- Canvas Toolbar -->
+            <div class="absolute top-6 left-6 z-10 bg-white/90 backdrop-blur border border-slate-200 rounded-xl p-1.5 shadow-sm flex items-center gap-1">
+                <button id="btn-toggle-vectors" class="p-2 rounded-lg text-slate-600 hover:bg-slate-100 transition-colors bg-slate-100 text-indigo-600" title="Mostrar/ocultar componentes de vectores">
+                    <i data-lucide="arrow-up-right" class="w-4 h-4"></i>
+                </button>
+                <button id="btn-toggle-grid" class="p-2 rounded-lg text-slate-600 hover:bg-slate-100 transition-colors bg-slate-100 text-indigo-600" title="Alternar cuadrícula">
+                    <i data-lucide="grid" class="w-4 h-4"></i>
+                </button>
+                <button id="btn-toggle-energy" class="p-2 rounded-lg text-slate-600 hover:bg-slate-100 transition-colors" title="Mostrar gráfico de energías">
+                    <i data-lucide="activity" class="w-4 h-4"></i>
+                </button>
+                <div class="h-4 w-px bg-slate-200 mx-1"></div>
+                <button id="btn-run-sim" class="px-4 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-semibold flex items-center gap-1.5 shadow-md shadow-emerald-100 transition-all active:scale-95">
+                    <i data-lucide="play" class="w-3.5 h-3.5"></i> Lanzar proyectil
+                </button>
+            </div>
+
+            <!-- Simulation Canvas -->
+            <div class="w-full h-full rounded-2xl bg-white border border-slate-200 shadow-inner overflow-hidden relative flex items-center justify-center">
+                <canvas id="sim-canvas" class="w-full h-full cursor-crosshair"></canvas>
+            </div>
+
+            <!-- Guide Mascot / Pedagogical Feedback -->
+            <div class="absolute bottom-6 right-6 z-10 max-w-md w-full flex items-end gap-3 pointer-events-none">
+                <div class="pointer-events-auto bg-white border border-slate-200 rounded-2xl p-4 shadow-xl flex-1 glass-panel transition-all duration-300 transform translate-y-0" id="feedback-card">
+                    <div class="flex items-center justify-between mb-1.5">
+                        <span class="text-[11px] font-bold text-indigo-600 uppercase tracking-wider flex items-center gap-1">
+                            <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Tutor pedagógico STEAM
+                        </span>
+                        <span id="hint-level" class="text-[10px] text-slate-400 font-medium">Pista 1/3</span>
+                    </div>
+                    <p id="feedback-text" class="text-xs text-slate-700 leading-relaxed font-medium">
+                        ¡Bienvenido! Arrastra el cañón directamente o ajusta la velocidad inicial ($v_0$) y el ángulo ($\theta$) para ver cómo se transforma la trayectoria.
+                    </p>
+                </div>
+                <!-- Mascot Button -->
+                <div class="w-12 h-12 rounded-2xl bg-indigo-600 text-white flex items-center justify-center shadow-lg shrink-0 pointer-events-auto cursor-pointer hover:scale-105 transition-transform" id="btn-mascot-hint" title="Solicitar pista inteligente">
+                    <i data-lucide="bot" class="w-6 h-6"></i>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <!-- MAIN JAVASCRIPT ENGINE -->
+    <script>
+        /**
+         * CAPA 1: MOTOR PEDAGÓGICO Y SIMULACIÓN FÍSICA Y MATEMÁTICA
+         */
+        const AppState = {
+            stage: 1, // 1: Concreto, 2: Pictórico, 3: Abstracto
+            score: 0,
+            snapToGrid: true,
+            showGrid: true,
+            showVectors: true,
+            showEnergy: false,
+            isSimulating: false,
+            
+            // Parámetros Físicos
+            params: {
+                v0: 25,
+                angle: 45,
+                gravity: 9.81,
+                mass: 2.0,
+                cannonX: 80,
+                cannonY: 0 // Se calcula en base a canvas.height
+            },
+
+            // Telemetría Físico-Matemática
+            telemetry: {
+                range: 0,
+                hMax: 0,
+                totalTime: 0,
+                vx: 0,
+                vy: 0
+            },
+
+            // Trazado de partículas y simulación
+            simTime: 0,
+            trajectoryPath: [],
+            hintStep: 0
+        };
+
+        // Síntesis de Sonido con Tone.js
+        const AudioFX = {
+            synth: null,
+            init() {
+                try {
+                    this.synth = new Tone.Synth().toDestination();
+                } catch(e) { console.warn('Tone.js no inicializado'); }
+            },
+            playLaunch() {
+                if (!this.synth) return;
+                try {
+                    Tone.start();
+                    this.synth.triggerAttackRelease("C3", "8n");
+                } catch(e) {}
+            },
+            playSuccess() {
+                if (!this.synth) return;
+                try {
+                    Tone.start();
+                    this.synth.triggerAttackRelease("G4", "16n");
+                } catch(e) {}
+            }
+        };
+
+        // Cálculo numérico exacto
+        function calculatePhysics() {
+            const rad = (AppState.params.angle * Math.PI) / 180;
+            const v0 = AppState.params.v0;
+            const g = AppState.params.gravity;
+
+            AppState.telemetry.vx = v0 * Math.cos(rad);
+            AppState.telemetry.vy = v0 * Math.sin(rad);
+            AppState.telemetry.totalTime = (2 * AppState.telemetry.vy) / g;
+            AppState.telemetry.range = (Math.pow(v0, 2) * Math.sin(2 * rad)) / g;
+            AppState.telemetry.hMax = Math.pow(AppState.telemetry.vy, 2) / (2 * g);
+
+            // Actualizar interfaz telemetría
+            document.getElementById('telem-range').textContent = `${AppState.telemetry.range.toFixed(2)} m`;
+            document.getElementById('telem-hmax').textContent = `${AppState.telemetry.hMax.toFixed(2)} m`;
+            document.getElementById('telem-time').textContent = `${AppState.telemetry.totalTime.toFixed(2)} s`;
+            document.getElementById('telem-vx').textContent = `${AppState.telemetry.vx.toFixed(2)} m/s`;
+
+            // Actualizar reto textual
+            document.getElementById('challenge-description').innerHTML = 
+                `Calcula el <strong>alcance máximo ($R$)</strong> con $v_0 = ${v0}$ m/s, $\\theta = ${AppState.params.angle}^\\circ$ y $g = ${g}$ m/s².`;
+            
+            if (window.renderMathInElement) {
+                renderMathInElement(document.getElementById('challenge-description'));
+            }
+        }
+
+        // Sistema de Persistencia con localStorage
+        function saveProgress() {
+            try {
+                localStorage.setItem('steam_physics_sim_progress', JSON.stringify({
+                    score: AppState.score,
+                    stage: AppState.stage
+                }));
+            } catch (e) {}
+        }
+
+        function loadProgress() {
+            try {
+                const saved = localStorage.getItem('steam_physics_sim_progress');
+                if (saved) {
+                    const data = JSON.parse(saved);
+                    AppState.score = data.score || 0;
+                    AppState.stage = data.stage || 1;
+                    document.getElementById('score-counter').textContent = AppState.score;
+                }
+            } catch (e) {}
+        }
+
+        // Gestión de Niveles Didácticos CPA
+        const CPAManager = {
+            setStage(stageNumber) {
+                AppState.stage = stageNumber;
+                
+                const badge = document.getElementById('cpa-badge');
+                const btn1 = document.getElementById('btn-stage-1');
+                const btn2 = document.getElementById('btn-stage-2');
+                const btn3 = document.getElementById('btn-stage-3');
+
+                [btn1, btn2, btn3].forEach(b => {
+                    b.className = "px-3.5 py-1.5 rounded-lg flex items-center gap-2 transition-all text-slate-600 hover:text-slate-900";
+                });
+
+                if (stageNumber === 1) {
+                    badge.textContent = "Nivel 1: Concreto";
+                    badge.className = "text-[10px] uppercase font-bold tracking-wider px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-600 border border-emerald-100";
+                    btn1.className = "px-3.5 py-1.5 rounded-lg flex items-center gap-2 transition-all bg-white shadow-sm text-emerald-600 font-semibold";
+                    PedagogyEngine.setFeedback("Nivel Concreto: Manipula directamente la inclinación del cañón usando el puntero o ratón.");
+                } else if (stageNumber === 2) {
+                    badge.textContent = "Nivel 2: Pictórico";
+                    badge.className = "text-[10px] uppercase font-bold tracking-wider px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-600 border border-indigo-100";
+                    btn2.className = "px-3.5 py-1.5 rounded-lg flex items-center gap-2 transition-all bg-white shadow-sm text-indigo-600 font-semibold";
+                    PedagogyEngine.setFeedback("Nivel Pictórico: Observa los vectores de fuerza, velocidad instantánea ($v_x, v_y$) y la curva parabólica.");
+                } else {
+                    badge.textContent = "Nivel 3: Abstracto";
+                    badge.className = "text-[10px] uppercase font-bold tracking-wider px-2.5 py-1 rounded-full bg-purple-50 text-purple-600 border border-purple-100";
+                    btn3.className = "px-3.5 py-1.5 rounded-lg flex items-center gap-2 transition-all bg-white shadow-sm text-purple-600 font-semibold";
+                    PedagogyEngine.setFeedback("Nivel Abstracto: Modula las ecuaciones cuadráticas del tiro parabólico y valida matemáticamente tus cálculos.");
+                }
+
+                saveProgress();
+            }
+        };
+
+        // Motor de Pistas y Validación Diagnóstica
+        const PedagogyEngine = {
+            hints: [
+                "El alcance horizontal máximo depende de la fórmula $R = \\frac{v_0^2 \\sin(2\\theta)}{g}$.",
+                "Para obtener la mayor distancia horizontal sin resistencia del aire, el ángulo óptimo es $45^\\circ$.",
+                "Verifica que estés usando la aceleración de la gravedad correspondiente al planeta seleccionado."
+            ],
+
+            setFeedback(text, isSuccess = false, isError = false) {
+                const card = document.getElementById('feedback-card');
+                const feedbackText = document.getElementById('feedback-text');
+                
+                feedbackText.innerHTML = text;
+
+                if (isSuccess) {
+                    card.className = "pointer-events-auto bg-emerald-50 border border-emerald-200 rounded-2xl p-4 shadow-xl flex-1 transition-all duration-300";
+                    AudioFX.playSuccess();
+                } else if (isError) {
+                    card.className = "pointer-events-auto bg-rose-50 border border-rose-200 rounded-2xl p-4 shadow-xl flex-1 transition-all duration-300";
+                } else {
+                    card.className = "pointer-events-auto bg-white border border-slate-200 rounded-2xl p-4 shadow-xl flex-1 glass-panel transition-all duration-300";
+                }
+            },
+
+            provideNextHint() {
+                AppState.hintStep = (AppState.hintStep + 1) % this.hints.length;
+                document.getElementById('hint-level').textContent = `Pista ${AppState.hintStep + 1}/${this.hints.length}`;
+                this.setFeedback(this.hints[AppState.hintStep]);
+            },
+
+            validateAnswer(userValue) {
+                const val = parseFloat(userValue);
+                if (isNaN(val)) {
+                    this.setFeedback("Por favor introduce una cantidad numérica válida.", false, true);
+                    return;
+                }
+
+                const target = AppState.telemetry.range;
+                const tolerance = 1.0;
+
+                if (Math.abs(val - target) <= tolerance) {
+                    AppState.score += 15;
+                    document.getElementById('score-counter').textContent = AppState.score;
+                    saveProgress();
+                    this.setFeedback(`¡Excelente cálculo! El alcance real es $${target.toFixed(2)}$ m. Has ganado +15 puntos STEAM.`, true);
+                } else {
+                    // Detección de error común: Olvidar elevar la velocidad al cuadrado
+                    const wrongWithoutSquare = (AppState.params.v0 * Math.sin(2 * (AppState.params.angle * Math.PI / 180))) / AppState.params.gravity;
+                    if (Math.abs(val - wrongWithoutSquare) <= tolerance) {
+                        this.setFeedback("Error común detectado: Recuerda que la velocidad inicial debe elevarse al cuadrado ($v_0^2$).", false, true);
+                        return;
+                    }
+
+                    this.setFeedback(`El valor introducido ($${val}$) difiere del valor esperado. Revisa tus cálculos o presiona el botón del tutor para recibir ayuda.`, false, true);
+                }
+            }
+        };
+
+        /**
+         * CAPA 2: INTERFAZ DE USUARIO Y RENDERIZADO EN CANVAS HTML5
+         */
+        const CanvasEngine = {
+            canvas: null,
+            ctx: null,
+            width: 0,
+            height: 0,
+            isDraggingCannon: false,
+
+            init() {
+                this.canvas = document.getElementById('sim-canvas');
+                this.ctx = this.canvas.getContext('2d');
+                this.resize();
+
+                window.addEventListener('resize', () => this.resize());
+
+                // Interacciones de Arrastre
+                this.canvas.addEventListener('mousedown', (e) => this.handlePointerDown(e));
+                this.canvas.addEventListener('mousemove', (e) => this.handlePointerMove(e));
+                this.canvas.addEventListener('mouseup', () => this.handlePointerUp());
+
+                this.canvas.addEventListener('touchstart', (e) => this.handlePointerDown(e.touches[0]), { passive: true });
+                this.canvas.addEventListener('touchmove', (e) => this.handlePointerMove(e.touches[0]), { passive: true });
+                this.canvas.addEventListener('touchend', () => this.handlePointerUp());
+            },
+
+            resize() {
+                const rect = this.canvas.parentElement.getBoundingClientRect();
+                this.width = rect.width;
+                this.height = rect.height;
+                this.canvas.width = this.width;
+                this.canvas.height = this.height;
+                AppState.params.cannonY = this.height - 70;
+            },
+
+            getPointerPos(e) {
+                const rect = this.canvas.getBoundingClientRect();
+                return {
+                    x: e.clientX - rect.left,
+                    y: e.clientY - rect.top
+                };
+            },
+
+            handlePointerDown(e) {
+                const pos = this.getPointerPos(e);
+                const cannonX = AppState.params.cannonX;
+                const cannonY = AppState.params.cannonY;
+
+                if (Math.hypot(pos.x - cannonX, pos.y - cannonY) < 50) {
+                    this.isDraggingCannon = true;
+                }
+            },
+
+            handlePointerMove(e) {
+                if (!this.isDraggingCannon) return;
+                const pos = this.getPointerPos(e);
+                const dx = pos.x - AppState.params.cannonX;
+                const dy = AppState.params.cannonY - pos.y;
+
+                let angle = Math.atan2(dy, dx) * (180 / Math.PI);
+                angle = Math.max(10, Math.min(85, Math.round(angle)));
+
+                AppState.params.angle = angle;
+                document.getElementById('input-angle').value = angle;
+                document.getElementById('val-angle').textContent = `${angle}°`;
+                calculatePhysics();
+            },
+
+            handlePointerUp() {
+                this.isDraggingCannon = false;
+            },
+
+            clear() {
+                this.ctx.clearRect(0, 0, this.width, this.height);
+            },
+
+            drawGrid() {
+                if (!AppState.showGrid) return;
+                this.ctx.save();
+                this.ctx.strokeStyle = '#f1f5f9';
+                this.ctx.lineWidth = 1;
+
+                const gridSize = 25;
+                for (let x = 0; x < this.width; x += gridSize) {
+                    this.ctx.beginPath();
+                    this.ctx.moveTo(x, 0);
+                    this.ctx.lineTo(x, this.height);
+                    this.ctx.stroke();
+                }
+                for (let y = 0; y < this.height; y += gridSize) {
+                    this.ctx.beginPath();
+                    this.ctx.moveTo(0, y);
+                    this.ctx.lineTo(this.width, y);
+                    this.ctx.stroke();
+                }
+                this.ctx.restore();
+            },
+
+            drawVector(fromX, fromY, toX, toY, color = '#4f46e5', label = '') {
+                const headlen = 8;
+                const dx = toX - fromX;
+                const dy = toY - fromY;
+                const angle = Math.atan2(dy, dx);
+
+                this.ctx.save();
+                this.ctx.strokeStyle = color;
+                this.ctx.fillStyle = color;
+                this.ctx.lineWidth = 2;
+
+                this.ctx.beginPath();
+                this.ctx.moveTo(fromX, fromY);
+                this.ctx.lineTo(toX, toY);
+                this.ctx.stroke();
+
+                this.ctx.beginPath();
+                this.ctx.moveTo(toX, toY);
+                this.ctx.lineTo(toX - headlen * Math.cos(angle - Math.PI / 6), toY - headlen * Math.sin(angle - Math.PI / 6));
+                this.ctx.lineTo(toX - headlen * Math.cos(angle + Math.PI / 6), toY - headlen * Math.sin(angle + Math.PI / 6));
+                this.ctx.closePath();
+                this.ctx.fill();
+
+                if (label) {
+                    this.ctx.font = '11px Inter, sans-serif';
+                    this.ctx.fillText(label, toX + 6, toY + 4);
+                }
+                this.ctx.restore();
+            },
+
+            drawScene() {
+                this.clear();
+                this.drawGrid();
+
+                const groundY = AppState.params.cannonY;
+                const cannonX = AppState.params.cannonX;
+                const scale = 8.5; // Escala visual metros -> píxeles
+
+                // Dibujar Suelo
+                this.ctx.save();
+                this.ctx.fillStyle = '#e2e8f0';
+                this.ctx.fillRect(0, groundY, this.width, this.height - groundY);
+                this.ctx.strokeStyle = '#cbd5e1';
+                this.ctx.lineWidth = 2;
+                this.ctx.strokeRect(0, groundY, this.width, this.height - groundY);
+
+                // Dibujar Cañón
+                const rad = (AppState.params.angle * Math.PI) / 180;
+                this.ctx.save();
+                this.ctx.translate(cannonX, groundY);
+                this.ctx.rotate(-rad);
+                this.ctx.fillStyle = '#334155';
+                this.ctx.fillRect(0, -10, 45, 20);
+                this.ctx.restore();
+
+                // Base del cañón
+                this.ctx.beginPath();
+                this.ctx.arc(cannonX, groundY, 18, 0, Math.PI * 2);
+                this.ctx.fillStyle = '#475569';
+                this.ctx.fill();
+
+                // Trazado Teórico de la Trayectoria (Nivel Pictórico/Abstracto)
+                const v0 = AppState.params.v0;
+                const g = AppState.params.gravity;
+                const vx = AppState.telemetry.vx;
+                const vy = AppState.telemetry.vy;
+                const totalTime = AppState.telemetry.totalTime;
+
+                this.ctx.beginPath();
+                this.ctx.moveTo(cannonX, groundY);
+                for (let t = 0; t <= totalTime; t += 0.05) {
+                    const x = cannonX + (vx * t) * scale;
+                    const y = groundY - ((vy * t) - (0.5 * g * t * t)) * scale;
+                    this.ctx.lineTo(x, y);
+                }
+                this.ctx.strokeStyle = '#c7d2fe';
+                this.ctx.setLineDash([4, 4]);
+                this.ctx.stroke();
+                this.ctx.setLineDash([]);
+
+                // Proyectil en simulación
+                let curT = AppState.isSimulating ? AppState.simTime : 0;
+                if (curT > totalTime) {
+                    curT = totalTime;
+                    AppState.isSimulating = false;
+                }
+
+                const projX = cannonX + (vx * curT) * scale;
+                const projY = groundY - ((vy * curT) - (0.5 * g * curT * curT)) * scale;
+
+                // Dibujar Proyectil
+                this.ctx.beginPath();
+                this.ctx.arc(projX, projY, 8 * (AppState.params.mass / 2), 0, Math.PI * 2);
+                this.ctx.fillStyle = '#4f46e5';
+                this.ctx.fill();
+                this.ctx.strokeStyle = '#ffffff';
+                this.ctx.lineWidth = 2;
+                this.ctx.stroke();
+
+                // Vectores de Velocidad Instantánea (Nivel Pictórico)
+                if (AppState.showVectors && (AppState.stage >= 2)) {
+                    const instVy = vy - (g * curT);
+                    this.drawVector(projX, projY, projX + vx * 1.5, projY, '#10b981', 'v_x');
+                    this.drawVector(projX, projY, projX, projY - instVy * 1.5, '#ef4444', 'v_y');
+                }
+
+                this.ctx.restore();
+
+                if (AppState.isSimulating) {
+                    AppState.simTime += 0.03;
+                }
+            },
+
+            loop() {
+                this.drawScene();
+                requestAnimationFrame(() => this.loop());
+            }
+        };
+
+        /**
+         * INICIALIZACIÓN Y EVENTOS DE INTERFAZ
+         */
+        window.onload = function() {
+            lucide.createIcons();
+            loadProgress();
+            AudioFX.init();
+            calculatePhysics();
+            CanvasEngine.init();
+            CanvasEngine.loop();
+
+            // Etapas CPA
+            document.getElementById('btn-stage-1').addEventListener('click', () => CPAManager.setStage(1));
+            document.getElementById('btn-stage-2').addEventListener('click', () => CPAManager.setStage(2));
+            document.getElementById('btn-stage-3').addEventListener('click', () => CPAManager.setStage(3));
+
+            // Controles de Parámetros
+            document.getElementById('input-v0').addEventListener('input', (e) => {
+                AppState.params.v0 = parseFloat(e.target.value);
+                document.getElementById('val-v0').textContent = `${AppState.params.v0} m/s`;
+                calculatePhysics();
+            });
+
+            document.getElementById('input-angle').addEventListener('input', (e) => {
+                AppState.params.angle = parseFloat(e.target.value);
+                document.getElementById('val-angle').textContent = `${AppState.params.angle}°`;
+                calculatePhysics();
+            });
+
+            document.getElementById('select-gravity').addEventListener('change', (e) => {
+                AppState.params.gravity = parseFloat(e.target.value);
+                const name = e.target.options[e.target.selectedIndex].text;
+                document.getElementById('val-gravity').textContent = `${AppState.params.gravity} m/s²`;
+                calculatePhysics();
+            });
+
+            document.getElementById('input-mass').addEventListener('input', (e) => {
+                AppState.params.mass = parseFloat(e.target.value);
+                document.getElementById('val-mass').textContent = `${AppState.params.mass} kg`;
+            });
+
+            // Botones de Herramientas
+            document.getElementById('btn-run-sim').addEventListener('click', () => {
+                AppState.isSimulating = true;
+                AppState.simTime = 0;
+                AudioFX.playLaunch();
+            });
+
+            document.getElementById('btn-toggle-vectors').addEventListener('click', function() {
+                AppState.showVectors = !AppState.showVectors;
+                this.classList.toggle('bg-slate-100');
+                this.classList.toggle('text-indigo-600');
+            });
+
+            document.getElementById('btn-toggle-grid').addEventListener('click', function() {
+                AppState.showGrid = !AppState.showGrid;
+                this.classList.toggle('bg-slate-100');
+                this.classList.toggle('text-indigo-600');
+            });
+
+            document.getElementById('btn-check-answer').addEventListener('click', () => {
+                const val = document.getElementById('user-input-val').value;
+                PedagogyEngine.validateAnswer(val);
+            });
+
+            document.getElementById('btn-mascot-hint').addEventListener('click', () => {
+                PedagogyEngine.provideNextHint();
+            });
+
+            document.getElementById('btn-reset-app').addEventListener('click', () => {
+                AppState.score = 0;
+                document.getElementById('score-counter').textContent = '0';
+                saveProgress();
+                PedagogyEngine.setFeedback("Progreso reiniciado.");
+            });
+        };
+    </script>
+</body>
+</html>
